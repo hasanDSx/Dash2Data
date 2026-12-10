@@ -13,6 +13,8 @@ MAX_SPEC_REPAIRS = 2
 
 MIN_ROWS = 10
 MAX_ROWS = 20_000
+ROWS_PER_GROUP = 15    # auto-size: rows per distinct chart group when no count KPI exists
+AUTO_ROWS_CAP = 5_000
 
 # Validation tolerances (relative error)
 TOL_MATCH = 0.005   # <= 0.5 %  -> match
