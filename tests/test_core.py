@@ -201,6 +201,27 @@ class TestPipeline(unittest.TestCase):
             r = build_dataset(spec, num_rows=200, seed=1)
             self.assertEqual(r.summary["off"], 0, name)
 
+    def test_auto_rows_without_count_kpi(self):
+        stores = dict(zip("ABCDEF", [300e3, 250e3, 200e3, 200e3, 150e3, 100e3]))
+        prods = {f"P{i}": 100e3 for i in range(12)}
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        t = [{"measure": "Total Sales", "value": 1.2e6}]
+        t += [{"measure": "Total Sales", "value": v, "filters": [{"column": "Store", "value": k}]} for k, v in stores.items()]
+        t += [{"measure": "Total Sales", "value": v, "filters": [{"column": "Product", "value": k}]} for k, v in prods.items()]
+        t += [{"measure": "Total Sales", "value": 1e5, "filters": [{"column": "Month", "value": m}]} for m in months]
+        d = small_spec(
+            date={"name": "Date", "start": "2024-01-01", "end": "2024-12-31"},
+            dimensions=[{"name": "Store", "values": list(stores)}, {"name": "Product", "values": list(prods)}],
+            fact_columns=[{"name": "Sales", "kind": "money"}],
+            measures=[{"name": "Total Sales", "kind": "agg", "agg": "SUM", "column": "Sales"}],
+            targets=t)
+        spec, _ = load_spec(d)
+        r = build_dataset(spec, num_rows=50, seed=1)
+        self.assertGreater(r.n_rows, 50)
+        self.assertEqual(r.summary["match"], r.summary["targets"])
+        manual = build_dataset(spec, num_rows=50, auto_rows=False, seed=1)
+        self.assertEqual(manual.n_rows, 50)
+
 
 class TestModelAndDax(unittest.TestCase):
     def setUp(self):
