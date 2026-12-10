@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .config import MAX_ROWS, MIN_ROWS
+from .config import AUTO_ROWS_CAP, MAX_ROWS, MIN_ROWS, ROWS_PER_GROUP
 from .measures import is_additive
 from .schemas import MONTHS, DashboardSpec
 
@@ -47,6 +47,13 @@ def plan_generation(spec: DashboardSpec, num_rows: int, auto_rows: bool) -> Plan
             notes.append(f"Row count set to {min(n, MAX_ROWS):,} to match count KPIs.")
     elif required > n:
         notes.append(f"Count KPIs need >= {required:,} rows; only {n:,} requested, so they cannot match.")
+    elif auto_rows:
+        # No count KPI to size the table: make sure every chart group gets enough rows.
+        groups = {tuple(sorted((f.column, f.value) for f in t.filters)) for t in spec.targets if t.filters}
+        floor = min(MAX_ROWS, AUTO_ROWS_CAP, ROWS_PER_GROUP * len(groups))
+        if floor > n:
+            notes.append(f"Row count raised from {n:,} to {floor:,} to cover {len(groups)} chart groups.")
+            n = floor
     if n > MAX_ROWS:
         notes.append(f"Row count capped at {MAX_ROWS:,} (needed {n:,}).")
         n = MAX_ROWS
