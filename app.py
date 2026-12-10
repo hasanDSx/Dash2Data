@@ -127,11 +127,16 @@ with st.sidebar:
 
     st.markdown("<p style='font-size:14px;font-weight:600;color:#f0f6fc;margin-bottom:8px;'>🛠️ Dataset Parameters</p>",
                 unsafe_allow_html=True)
-    num_rows = st.number_input("Number of rows:", min_value=MIN_ROWS, max_value=MAX_ROWS, value=50, step=10,
-                               help="Used when the dashboard has no count KPIs, or when auto-size is off.")
     auto_rows = st.checkbox("Auto-size rows to match count KPIs", value=True,
-                            help="If the dashboard shows 'Orders: 3,420' or 'Headcount: 600', the dataset gets "
-                                 "enough rows to reproduce those counts exactly.")
+                            help="The app picks the row count from the dashboard numbers: count KPIs "
+                                 "('Orders: 3,420', 'Headcount: 600') or, when there are none, enough rows to "
+                                 "cover every chart group. Untick it to choose the row count yourself.")
+    num_rows = st.number_input("Number of rows:", min_value=MIN_ROWS, max_value=MAX_ROWS, value=200, step=10,
+                               disabled=auto_rows,
+                               help="Locked while auto-size is on. Untick auto-size to set it manually.")
+    if auto_rows:
+        st.caption("🔒 Rows are sized automatically from the dashboard numbers. "
+                   "Untick auto-size to set them manually.")
     seed = st.number_input("Random seed", min_value=0, value=42, step=1,
                            help="Same seed = same dataset. Change it for a different random draw.")
     include_nulls = st.checkbox("Allow synthetic nulls", value=False,
